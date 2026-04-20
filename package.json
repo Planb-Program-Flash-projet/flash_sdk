@@ -1,0 +1,44 @@
+{
+  "name": "flash-sdk",
+  "version": "1.0.0",
+  "description": "Flash Bitcoin & Mobile Money SDK for West Africa",
+  "main": "dist/flash-sdk.cjs.js",
+  "module": "dist/flash-sdk.esm.js",
+  "browser": "dist/flash-sdk.min.js",
+  "unpkg": "dist/flash-checkout.min.js",
+  "jsdelivr": "dist/flash-checkout.min.js",
+  "types": "dist/types/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "test": "echo \"Tests à implémenter\" && exit 0"
+  },
+  "keywords": [
+    "bitcoin",
+    "lightning",
+    "mobile-money",
+    "west-africa",
+    "benin",
+    "flash",
+    "sdk"
+  ],
+  "author": "Flash SDK Contributors",
+  "license": "MIT",
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.2",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-terser": "^1.0.0",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "@types/node": "^20.0.0",
+    "rollup": "^4.60.1",
+    "tslib": "^2.8.1",
+    "typescript": "^5.0.0"
+  }
+}

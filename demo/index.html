@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chez Akossiwa — Épicerie béninoise en ligne</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="../dist/flash-sdk.min.js"></script>
+  <script src="../dist/flash-checkout.min.js"></script>
+  <style>
+    /* ── RESET & VARS ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    :root {
+      --or:   #F97316;
+      --or2:  #EA6C0A;
+      --or3:  #FFF3E8;
+      --ye:   #EAB308;
+      --ye2:  #FEF9C3;
+      --gr:   #16A34A;
+      --gr2:  #DCFCE7;
+      --dk:   #111827;
+      --dk2:  #1F2937;
+      --mid:  #374151;
+      --grey: #9CA3AF;
+      --bd:   #F3F4F6;
+      --bg:   #FFFBF5;
+      --wh:   #FFFFFF;
+      --r:    14px;
+      --r2:   20px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--dk);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── KEYFRAMES ─────────────────────────────────────────────────── */
+    @keyframes slideUp   { from { opacity:0; transform:translateY(32px) } to { opacity:1; transform:none } }
+    @keyframes slideDown { from { opacity:0; transform:translateY(-20px) } to { opacity:1; transform:none } }
+    @keyframes fadeIn    { from { opacity:0 } to { opacity:1 } }
+    @keyframes scaleIn   { from { opacity:0; transform:scale(.92) } to { opacity:1; transform:scale(1) } }
+    @keyframes float     { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    @keyframes pulse     { 0%,100%{box-shadow:0 0 0 0 rgba(249,115,22,.5)} 60%{box-shadow:0 0 0 10px rgba(249,115,22,0)} }
+    @keyframes spin      { to { transform:rotate(360deg) } }
+    @keyframes shimmer   { from{background-position:-400px 0} to{background-position:400px 0} }
+    @keyframes popBadge  { 0%{transform:scale(0)} 60%{transform:scale(1.25)} 100%{transform:scale(1)} }
+    @keyframes rippleOut { from{transform:scale(0);opacity:.5} to{transform:scale(4);opacity:0} }
+    @keyframes toastIn   { from{opacity:0;transform:translateX(-50%) translateY(24px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+    @keyframes toastOut  { from{opacity:1;transform:translateX(-50%) translateY(0)} to{opacity:0;transform:translateX(-50%) translateY(24px)} }
+    @keyframes heartBeat { 0%,100%{transform:scale(1)} 14%{transform:scale(1.3)} 28%{transform:scale(1)} 42%{transform:scale(1.3)} 70%{transform:scale(1)} }
+
+    /* ── NAV ───────────────────────────────────────────────────────── */
+    .nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 500;
+      transition: background .3s, box-shadow .3s, backdrop-filter .3s;
+    }
+
+    .nav.scrolled {
+      background: rgba(255,251,245,.88);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 1px 0 rgba(0,0,0,.08);
+    }
+
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .logo { display:flex; align-items:center; gap:10px; text-decoration:none; flex-shrink:0; }
+    .logo-ring {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, var(--or), var(--ye));
+      border-radius: 12px;
+      display: flex; align-items:center; justify-content:center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(249,115,22,.35);
+    }
+    .logo-name  { font-size:16px; font-weight:900; color:var(--dk); letter-spacing:-.3px; }
+    .logo-tagline { font-size:11px; color:var(--grey); font-weight:500; }
+
+    .nav-links { display:flex; gap:6px; list-style:none; flex:1; }
+    @media(max-width:700px){ .nav-links{display:none} }
+    .nav-links a {
+      font-size:14px; font-weight:600; color:var(--mid);
+      text-decoration:none; padding:6px 12px; border-radius:8px;
+      transition:all .15s;
+    }
+    .nav-links a:hover { color:var(--or); background:var(--or3); }
+
+    .nav-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+
+    .btn-cart {
+      position:relative;
+      background: var(--dk);
+      color: #fff;
+      border: none; border-radius:12px;
+      padding: 10px 16px;
+      font-size:14px; font-weight:700;
+      cursor:pointer; display:flex; align-items:center; gap:8px;
+      transition: background .2s, transform .15s;
+    }
+    .btn-cart:hover { background:var(--or); transform:translateY(-1px); }
+    .btn-cart:active { transform:translateY(0); }
+
+    .cart-bubble {
+      position:absolute; top:-6px; right:-6px;
+      background:var(--or); color:#fff;
+      font-size:10px; font-weight:800;
+      width:20px; height:20px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      opacity:0; transform:scale(0);
+      transition:all .25s cubic-bezier(.34,1.56,.64,1);
+      border:2px solid var(--bg);
+    }
+    .cart-bubble.show { opacity:1; transform:scale(1); animation:popBadge .35s ease; }
+
+    /* ── HERO ──────────────────────────────────────────────────────── */
+    .hero {
+      min-height: 100svh;
+      background: linear-gradient(160deg, #0F0700 0%, #3B1200 40%, #78350F 80%, #92400E 100%);
+      display: flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; padding: 100px 24px 60px;
+      position:relative; overflow:hidden;
+    }
+
+    /* dot grid pattern */
+    .hero::before {
+      content:'';
+      position:absolute; inset:0;
+      background-image: radial-gradient(rgba(249,115,22,.18) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* glow orbs */
+    .hero-orb {
+      position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none;
+    }
+    .hero-orb-1 { width:500px;height:500px; background:rgba(249,115,22,.25); top:-120px;right:-100px; animation:float 7s ease-in-out infinite; }
+    .hero-orb-2 { width:400px;height:400px; background:rgba(234,179,8,.15);  bottom:-80px; left:-80px;  animation:float 9s ease-in-out infinite reverse; }
+
+    .hero-inner { position:relative; z-index:1; max-width:760px; }
+
+    .hero-chip {
+      display:inline-flex; align-items:center; gap:8px;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
+      color:rgba(255,255,255,.85); font-size:12px; font-weight:700;
+      padding:6px 16px; border-radius:50px; margin-bottom:28px;
+      animation:slideDown .6s ease both;
+      letter-spacing:.5px; text-transform:uppercase;
+    }
+    .hero-chip .dot { width:6px;height:6px;background:var(--gr);border-radius:50%; animation:pulse 2s infinite; }
+
+    .hero h1 {
+      font-size:clamp(38px,7vw,72px);
+      font-weight:900;
+      line-height:1.05;
+      letter-spacing:-2px;
+      color:#fff;
+      margin-bottom:20px;
+    }
+    .hero h1 .line { display:block; overflow:hidden; }
+    .hero h1 .word {
+      display:inline-block;
+      animation:slideUp .7s ease both;
+    }
+    .hero h1 .word:nth-child(1) { animation-delay:.1s }
+    .hero h1 .word:nth-child(2) { animation-delay:.2s }
+    .hero h1 .word:nth-child(3) { animation-delay:.3s }
+    .hero h1 .accent { color:var(--ye); }
+
+    .hero-sub {
+      font-size:18px; color:rgba(255,255,255,.6); line-height:1.6;
+      max-width:520px; margin:0 auto 36px;
+      animation:slideUp .7s .35s ease both;
+    }
+
+    .hero-cta {
+      display:flex; gap:12px; justify-content:center; flex-wrap:wrap;
+      animation:slideUp .7s .45s ease both;
+      margin-bottom:56px;
+    }
+
+    .btn-primary {
+      background:var(--or); color:#fff;
+      border:none; border-radius:14px;
+      padding:14px 28px; font-size:15px; font-weight:800;
+      cursor:pointer; letter-spacing:-.2px;
+      transition:all .2s; position:relative; overflow:hidden;
+      box-shadow: 0 8px 24px rgba(249,115,22,.45);
+    }
+    .btn-primary:hover { background:var(--or2); transform:translateY(-2px); box-shadow:0 12px 32px rgba(249,115,22,.5); }
+    .btn-primary::after {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.2),transparent 70%);
+      transform:translateX(-100%);
+      transition:transform .5s;
+    }
+    .btn-primary:hover::after { transform:translateX(100%); }
+
+    .btn-ghost {
+      background:rgba(255,255,255,.08); color:rgba(255,255,255,.85);
+      border:1px solid rgba(255,255,255,.2);
+      border-radius:14px; padding:14px 24px; font-size:15px; font-weight:700;
+      cursor:pointer;
+      transition:all .2s; backdrop-filter:blur(8px);
+    }
+    .btn-ghost:hover { background:rgba(255,255,255,.15); border-color:rgba(255,255,255,.35); transform:translateY(-2px); }
+
+    /* Product preview cards in hero */
+    .hero-preview {
+      display:grid; grid-template-columns:repeat(3,1fr); gap:12px;
+      max-width:560px; margin:0 auto;
+      animation:slideUp .7s .55s ease both;
+    }
+    @media(max-width:500px){ .hero-preview{grid-template-columns:repeat(3,1fr); gap:8px; } }
+
+    .hero-card {
+      background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+      border-radius:16px; padding:16px 12px; text-align:center;
+      backdrop-filter:blur(12px);
+      transition:all .25s;
+    }
+    .hero-card:hover { background:rgba(255,255,255,.12); transform:translateY(-4px); border-color:rgba(249,115,22,.4); }
+    .hero-card .hc-name { font-size:11px; color:rgba(255,255,255,.6); font-weight:600; }
+    .hero-card .hc-price { font-size:13px; color:var(--ye); font-weight:800; margin-top:2px; }
+
+    /* ── MARQUEE STRIP ──────────────────────────────────────────────── */
+    .marquee-wrap {
+      background:var(--or); overflow:hidden; padding:10px 0;
+    }
+    .marquee-track {
+      display:flex; gap:0; white-space:nowrap;
+      animation:marquee 18s linear infinite;
+    }
+    @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+    .marquee-item {
+      display:inline-flex; align-items:center; gap:8px;
+      padding:0 24px; font-size:13px; font-weight:700; color:#fff;
+    }
+    .marquee-item .sep { color:rgba(255,255,255,.4); }
+
+    /* ── SECTION SHELL ─────────────────────────────────────────────── */
+    .shell { max-width:1180px; margin:0 auto; padding:0 24px; }
+
+    .sec-head {
+      display:flex; align-items:flex-end; justify-content:space-between;
+      margin:64px 0 32px; flex-wrap:wrap; gap:12px;
+    }
+    .sec-label {
+      font-size:11px; font-weight:800; color:var(--or); text-transform:uppercase;
+      letter-spacing:.8px; margin-bottom:6px;
+    }
+    .sec-title {
+      font-size:clamp(22px,4vw,32px); font-weight:900; color:var(--dk);
+      letter-spacing:-.5px; line-height:1.1;
+    }
+    .sec-sub { font-size:14px; color:var(--grey); font-weight:500; }
+
+    .see-all {
+      font-size:13px; font-weight:700; color:var(--or);
+      text-decoration:none; display:flex; align-items:center; gap:4px;
+      white-space:nowrap;
+    }
+    .see-all:hover { text-decoration:underline; }
+
+    /* ── PRODUCTS GRID ─────────────────────────────────────────────── */
+    .products-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+      gap:24px;
+      padding-bottom:80px;
+    }
+
+    /* scroll reveal */
+    .reveal { opacity:0; transform:translateY(28px); transition:opacity .55s ease, transform .55s ease; }
+    .reveal.in { opacity:1; transform:none; }
+
+    /* ── PRODUCT CARD ───────────────────────────────────────────────── */
+    .pcard {
+      background:var(--wh);
+      border-radius:var(--r2);
+      overflow:hidden;
+      border:1.5px solid #F0E8DC;
+      box-shadow:0 2px 12px rgba(0,0,0,.05);
+      display:flex; flex-direction:column;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s;
+      cursor:default;
+    }
+    .pcard:hover {
+      transform:translateY(-6px) scale(1.01);
+      box-shadow:0 20px 48px rgba(0,0,0,.12);
+    }
+
+    /* Image area */
+    .pcard-img {
+      height:220px; overflow:hidden; position:relative;
+      background:#F9F5F0;
+    }
+    .pcard-img img {
+      width:100%; height:100%; object-fit:cover;
+      transition:transform .5s ease;
+    }
+    .pcard:hover .pcard-img img { transform:scale(1.06); }
+
+    /* badges row over image */
+    .pcard-badges {
+      position:absolute; top:12px; left:12px; right:12px;
+      display:flex; justify-content:space-between; align-items:flex-start;
+      z-index:2;
+    }
+    .badge {
+      font-size:10px; font-weight:800; padding:4px 10px; border-radius:20px;
+      letter-spacing:.4px; text-transform:uppercase;
+    }
+    .badge-fresh  { background:var(--gr);   color:#fff; }
+    .badge-promo  { background:var(--ye);   color:var(--dk); }
+    .badge-pop    { background:var(--or);   color:#fff; }
+    .badge-eco    { background:#166534;     color:#fff; }
+
+    /* heart */
+    .pcard-heart {
+      width:32px; height:32px; border-radius:50%;
+      background:rgba(255,255,255,.9); border:none; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:15px; transition:all .2s; box-shadow:0 2px 8px rgba(0,0,0,.1);
+      flex-shrink:0;
+    }
+    .pcard-heart:hover { transform:scale(1.15); }
+    .pcard-heart.liked { animation:heartBeat .5s ease; }
+
+    /* body */
+    .pcard-body { padding:20px; flex:1; display:flex; flex-direction:column; }
+
+    .pcard-cat {
+      font-size:11px; font-weight:700; color:var(--or); text-transform:uppercase;
+      letter-spacing:.5px; margin-bottom:6px;
+    }
+    .pcard-name {
+      font-size:18px; font-weight:800; color:var(--dk);
+      letter-spacing:-.3px; line-height:1.25; margin-bottom:6px;
+    }
+    .pcard-desc { font-size:13px; color:var(--grey); line-height:1.55; flex:1; margin-bottom:18px; }
+
+    /* rating */
+    .pcard-rating { display:flex; align-items:center; gap:6px; margin-bottom:18px; }
+    .stars { color:var(--ye); font-size:12px; letter-spacing:.5px; }
+    .pcard-rating span { font-size:12px; color:var(--grey); font-weight:500; }
+
+    /* footer */
+    .pcard-footer { display:flex; align-items:center; gap:12px; }
+    .pcard-price { flex-shrink:0; }
+    .pcard-price strong { display:block; font-size:22px; font-weight:900; color:var(--dk); line-height:1; }
+    .pcard-price small  { font-size:11px; color:var(--grey); font-weight:500; }
+
+    /* Flash payment button container */
+    .flash-wrap { flex:1; min-width:0; }
+
+    /* Override Flash SDK button colors */
+    .flash-wrap button {
+      width:100% !important;
+      background:linear-gradient(135deg, var(--or), var(--or2)) !important;
+      border:none !important;
+      border-radius:12px !important;
+      padding:12px !important;
+      font-size:13px !important;
+      font-weight:700 !important;
+      color:#fff !important;
+      cursor:pointer !important;
+      box-shadow:0 4px 12px rgba(249,115,22,.3) !important;
+      transition:all .2s !important;
+    }
+    .flash-wrap button:hover {
+      background:linear-gradient(135deg,var(--or2),#C2550A) !important;
+      transform:translateY(-1px) !important;
+      box-shadow:0 6px 20px rgba(249,115,22,.4) !important;
+    }
+
+    /* fallback button */
+    .fbtn {
+      width:100%; padding:12px; border:none; border-radius:12px;
+      background:linear-gradient(135deg,var(--or),var(--or2));
+      color:#fff; font-size:13px; font-weight:700; cursor:pointer;
+      box-shadow:0 4px 12px rgba(249,115,22,.3);
+      transition:all .2s; position:relative; overflow:hidden;
+      display:flex; align-items:center; justify-content:center; gap:6px;
+    }
+    .fbtn:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(249,115,22,.4); }
+    .fbtn:active { transform:scale(.97); }
+    .fbtn .ripple {
+      position:absolute; border-radius:50%;
+      background:rgba(255,255,255,.35);
+      transform:scale(0); animation:rippleOut .6s linear;
+      pointer-events:none;
+    }
+
+    /* ── TRUST BAR ───────────────────────────────────────────────────── */
+    .trust-bar {
+      display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+      gap:16px; padding:0 0 72px;
+    }
+    .trust-card {
+      background:var(--wh); border:1.5px solid #F0E8DC;
+      border-radius:18px; padding:24px 20px;
+      display:flex; gap:16px; align-items:flex-start;
+    }
+    .trust-icon {
+      width:44px; height:44px; border-radius:12px; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center; font-size:20px;
+    }
+    .trust-icon.o { background:var(--or3); }
+    .trust-icon.y { background:var(--ye2); }
+    .trust-icon.g { background:var(--gr2); }
+    .trust-card h4 { font-size:14px; font-weight:800; margin-bottom:4px; }
+    .trust-card p  { font-size:12px; color:var(--grey); line-height:1.5; }
+
+    /* ── PROMO BANNER ────────────────────────────────────────────────── */
+    .promo {
+      background:linear-gradient(135deg, #78350F 0%, #92400E 50%, #B45309 100%);
+      border-radius:24px; padding:40px 36px;
+      display:flex; align-items:center; justify-content:space-between;
+      flex-wrap:wrap; gap:24px; margin-bottom:72px;
+      position:relative; overflow:hidden;
+    }
+    .promo::before {
+      content:''; position:absolute; right:-40px; top:-40px;
+      width:240px; height:240px;
+      background:rgba(249,115,22,.2); border-radius:50%;
+    }
+    .promo::after {
+      content:''; position:absolute; right:60px; bottom:-60px;
+      width:160px; height:160px;
+      background:rgba(234,179,8,.15); border-radius:50%;
+    }
+    .promo-text { position:relative; z-index:1; }
+    .promo-text h2 { font-size:26px; font-weight:900; color:#fff; margin-bottom:6px; letter-spacing:-.4px; }
+    .promo-text p  { font-size:14px; color:rgba(255,255,255,.65); }
+    .promo-btn {
+      position:relative; z-index:1;
+      background:#fff; color:var(--dk);
+      border:none; border-radius:12px;
+      padding:12px 24px; font-size:14px; font-weight:800;
+      cursor:pointer; flex-shrink:0;
+      transition:all .2s;
+    }
+    .promo-btn:hover { background:var(--ye); transform:translateY(-2px); }
+
+    /* ── PAYMENT MODAL ───────────────────────────────────────────────── */
+    .overlay {
+      position:fixed; inset:0; z-index:900;
+      background:rgba(17,24,39,.6); backdrop-filter:blur(6px);
+      display:flex; align-items:flex-end; justify-content:center;
+      padding:0; opacity:0; pointer-events:none;
+      transition:opacity .25s;
+    }
+    .overlay.open { opacity:1; pointer-events:all; }
+    @media(min-width:560px){ .overlay{ align-items:center; padding:20px; } }
+
+    .modal {
+      background:var(--wh); width:100%; max-width:480px;
+      border-radius:28px 28px 0 0; padding:32px 28px 36px;
+      transform:translateY(100%);
+      transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+      position:relative; max-height:95svh; overflow-y:auto;
+    }
+    @media(min-width:560px){ .modal{ border-radius:28px; transform:translateY(40px) scale(.95); } }
+    .overlay.open .modal { transform:none; }
+
+    .modal-handle {
+      width:40px; height:4px; background:var(--bd); border-radius:2px;
+      margin:0 auto 24px;
+    }
+    @media(min-width:560px){ .modal-handle{display:none} }
+
+    .modal-x {
+      position:absolute; top:20px; right:20px;
+      width:32px; height:32px; border-radius:50%; border:none;
+      background:var(--bd); color:var(--grey); font-size:14px;
+      cursor:pointer; display:flex; align-items:center; justify-content:center;
+      transition:all .15s;
+    }
+    .modal-x:hover { background:#E5E7EB; color:var(--dk); }
+
+    .modal-prod {
+      background:var(--or3); border-radius:16px; padding:16px 18px;
+      display:flex; align-items:center; gap:14px; margin-bottom:24px;
+    }
+    .modal-prod-emoji { width:60px; height:60px; border-radius:12px; flex-shrink:0; }
+    .modal-prod h3 { font-size:16px; font-weight:800; margin-bottom:2px; }
+    .modal-prod p  { font-size:14px; font-weight:700; color:var(--or); }
+
+    .modal h2 { font-size:20px; font-weight:900; margin-bottom:4px; letter-spacing:-.3px; }
+    .modal-sub { font-size:13px; color:var(--grey); margin-bottom:22px; }
+
+    /* operator buttons */
+    .ops { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:18px; }
+    .op {
+      border:1.5px solid #E5E7EB; border-radius:12px; background:var(--bg);
+      padding:10px 8px; text-align:center; cursor:pointer; transition:all .15s;
+    }
+    .op:hover { border-color:var(--or); background:var(--or3); }
+    .op.sel { border-color:var(--or); background:var(--or3); box-shadow:0 0 0 3px rgba(249,115,22,.12); }
+    .op .op-ico { font-size:20px; display:block; margin-bottom:3px; }
+    .op .op-lbl { font-size:10px; font-weight:800; color:var(--grey); letter-spacing:.3px; text-transform:uppercase; }
+    .op.sel .op-lbl { color:var(--or); }
+
+    .field { margin-bottom:14px; }
+    .field label {
+      display:block; font-size:11px; font-weight:700; color:var(--mid);
+      text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px;
+    }
+    .field input, .field select {
+      width:100%; padding:13px 14px; border:1.5px solid #E5E7EB; border-radius:12px;
+      font-size:14px; font-family:inherit; background:var(--bg); color:var(--dk);
+      outline:none; transition:all .15s;
+    }
+    .field input:focus, .field select:focus {
+      border-color:var(--or); background:var(--wh);
+      box-shadow:0 0 0 3px rgba(249,115,22,.12);
+    }
+
+    #modal-pay-btn { margin-top:6px; }
+    #modal-pay-btn button {
+      width:100% !important; padding:15px !important; font-size:15px !important;
+      font-weight:800 !important; border-radius:14px !important;
+      background:linear-gradient(135deg,var(--or),var(--or2)) !important;
+      border:none !important; color:#fff !important;
+      box-shadow:0 6px 20px rgba(249,115,22,.4) !important;
+      cursor:pointer !important; transition:all .2s !important;
+    }
+
+    .modal-footer { font-size:11px; color:var(--grey); text-align:center; margin-top:14px; }
+    .modal-footer a { color:var(--or); text-decoration:none; }
+
+    /* ── CART DRAWER ─────────────────────────────────────────────────── */
+    .cart-overlay {
+      position:fixed; inset:0; z-index:800;
+      background:rgba(17,24,39,.4);
+      opacity:0; pointer-events:none; transition:opacity .25s;
+    }
+    .cart-overlay.open { opacity:1; pointer-events:all; }
+
+    .cart-drawer {
+      position:fixed; top:0; right:0; bottom:0; z-index:801;
+      width:380px; max-width:100vw; background:var(--wh);
+      box-shadow:-8px 0 48px rgba(0,0,0,.12);
+      transform:translateX(100%); transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+      display:flex; flex-direction:column;
+    }
+    .cart-drawer.open { transform:none; }
+
+    .cart-head {
+      padding:24px; border-bottom:1.5px solid var(--bd);
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .cart-head h2 { font-size:18px; font-weight:900; }
+    .cart-x { background:none; border:none; font-size:20px; cursor:pointer; color:var(--grey); }
+
+    .cart-body { flex:1; overflow-y:auto; padding:16px; }
+    .cart-empty { text-align:center; padding:48px 20px; color:var(--grey); }
+    .cart-empty .ce-ico { font-size:56px; margin-bottom:12px; }
+
+    .cart-item { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--bd); }
+    .cart-item-img { width:52px; height:52px; border-radius:10px; object-fit:cover; background:var(--bg); display:flex; align-items:center; justify-content:center; font-size:24px; flex-shrink:0; }
+    .ci-name  { font-size:14px; font-weight:700; }
+    .ci-price { font-size:13px; color:var(--or); font-weight:700; }
+    .ci-qty   { display:flex; align-items:center; gap:8px; margin-left:auto; }
+    .qbtn {
+      width:26px; height:26px; border:1.5px solid var(--bd); border-radius:7px;
+      background:var(--bg); cursor:pointer; font-size:14px; font-weight:700;
+      display:flex; align-items:center; justify-content:center; transition:all .15s;
+    }
+    .qbtn:hover { border-color:var(--or); background:var(--or3); color:var(--or); }
+
+    .cart-foot { padding:20px; border-top:1.5px solid var(--bd); }
+    .cart-total { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    .cart-total span { font-size:13px; color:var(--grey); font-weight:600; }
+    .cart-total strong { font-size:22px; font-weight:900; }
+    .btn-checkout {
+      width:100%; padding:15px; border:none; border-radius:14px;
+      background:linear-gradient(135deg,var(--or),var(--or2)); color:#fff;
+      font-size:15px; font-weight:800; cursor:pointer;
+      box-shadow:0 6px 20px rgba(249,115,22,.35);
+      transition:all .2s; display:flex; align-items:center; justify-content:center; gap:8px;
+    }
+    .btn-checkout:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(249,115,22,.45); }
+
+    /* ── TOAST ──────────────────────────────────────────────────────── */
+    .toast {
+      position:fixed; bottom:28px; left:50%; z-index:9999;
+      transform:translateX(-50%) translateY(20px);
+      background:var(--dk); color:#fff;
+      padding:12px 22px; border-radius:50px;
+      font-size:14px; font-weight:600;
+      box-shadow:0 8px 32px rgba(0,0,0,.2);
+      opacity:0; pointer-events:none; white-space:nowrap;
+      display:flex; align-items:center; gap:10px;
+    }
+    .toast.in  { animation:toastIn  .35s cubic-bezier(.34,1.56,.64,1) forwards; }
+    .toast.out { animation:toastOut .3s ease forwards; }
+    .toast.success { border-left:3px solid var(--gr); }
+    .toast.error   { border-left:3px solid #EF4444; }
+    .toast.info    { border-left:3px solid var(--ye); }
+
+    /* ── FOOTER ─────────────────────────────────────────────────────── */
+    .footer {
+      background:var(--dk); color:rgba(255,255,255,.45);
+      padding:48px 24px 32px;
+    }
+    .footer-inner {
+      max-width:1180px; margin:0 auto;
+      display:grid; grid-template-columns:1fr auto 1fr;
+      align-items:center; gap:24px; flex-wrap:wrap;
+    }
+    @media(max-width:640px){ .footer-inner{grid-template-columns:1fr;text-align:center;} }
+    .footer-logo { display:flex; align-items:center; gap:10px; }
+    @media(max-width:640px){ .footer-logo{justify-content:center;} }
+    .footer-ring {
+      width:36px; height:36px; background:var(--or);
+      border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px;
+    }
+    .footer-name { font-size:14px; font-weight:800; color:rgba(255,255,255,.8); }
+    .footer-sub  { font-size:11px; }
+    .footer-copy { font-size:12px; text-align:center; }
+    .footer-links { display:flex; gap:20px; justify-content:flex-end; }
+    @media(max-width:640px){ .footer-links{justify-content:center;} }
+    .footer-links a { font-size:12px; color:rgba(255,255,255,.35); text-decoration:none; transition:color .15s; }
+    .footer-links a:hover { color:rgba(255,255,255,.7); }
+    .footer-flash { color:var(--ye); font-weight:700; text-decoration:none; }
+    .footer-flash:hover { text-decoration:underline; }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────────────────────── -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="logo" href="#">
+      <div class="logo-ring">🛒</div>
+      <div>
+        <div class="logo-name">Chez Akossiwa</div>
+        <div class="logo-tagline">Épicerie · Cotonou, Bénin</div>
+      </div>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#produits">Produits</a></li>
+      <li><a href="#livraison">Livraison</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="btn-cart" id="cart-btn">
+        🛒 Panier
+        <span class="cart-bubble" id="cart-bubble">0</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── HERO ─────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-orb hero-orb-1"></div>
+  <div class="hero-orb hero-orb-2"></div>
+  <div class="hero-inner">
+    <div class="hero-chip">
+      <span class="dot"></span>
+      Livraison 48h · Cotonou &amp; environs
+    </div>
+    <h1>
+      <span class="line">
+        <span class="word">Votre&nbsp;</span><span class="word">épicerie</span>
+      </span>
+      <span class="line">
+        <span class="word accent">de&nbsp;quartier&nbsp;</span><span class="word">en&nbsp;ligne</span>
+      </span>
+    </h1>
+    <p class="hero-sub">
+      Produits frais locaux, livrés chez vous. Paiement instantané
+      par Mobile Money ou Bitcoin Lightning avec Flash
+    </p>
+    <div class="hero-cta">
+      <button class="btn-primary" onclick="document.getElementById('produits').scrollIntoView({behavior:'smooth'})">
+        Voir les produits →
+      </button>
+      <button class="btn-ghost"> Artisanal &amp; local</button>
+    </div>
+
+    <!-- Mini product teasers -->
+    <div class="hero-preview">
+      <div class="hero-card">
+        <div class="hc-name">Huile de palme</div>
+        <div class="hc-price">1 500 XOF</div>
+      </div>
+      <div class="hero-card">
+        <div class="hc-name">Tomates fraîches</div>
+        <div class="hc-price">800 XOF</div>
+      </div>
+      <div class="hero-card">
+        <div class="hc-name">Haricots blancs</div>
+        <div class="hc-price">1 800 XOF</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── MARQUEE ───────────────────────────────────────────────────────── -->
+<div class="marquee-wrap">
+  <div class="marquee-track" id="marquee"></div>
+</div>
+
+<!-- ── PRODUCTS ─────────────────────────────────────────────────────── -->
+<section class="shell" id="produits">
+  <div class="sec-head">
+    <div>
+      <div class="sec-label">Frais du jour</div>
+      <h2 class="sec-title">Nos produits locaux</h2>
+    </div>
+    <a href="#" class="see-all">Tout voir →</a>
+  </div>
+  <div class="products-grid" id="products-grid"></div>
+</section>
+
+<!-- ── TRUST ──────────────────────────────────────────────────────────── -->
+<section class="shell" id="livraison">
+  <div class="trust-bar">
+    <div class="trust-card reveal">
+      <div class="trust-icon o">⚡</div>
+      <div>
+        <h4>Paiement en 30 secondes</h4>
+        <p>Mobile Money → Bitcoin Lightning. Confirmation instantanée, aucune redirection.</p>
+      </div>
+    </div>
+    <div class="trust-card reveal">
+      <div>
+        <h4>Livraison 48h max</h4>
+        <p>Nous livrons dans tout Cotonou, Abomey-Calavi et Porto-Novo. Suivi en temps réel.</p>
+      </div>
+    </div>
+    <div class="trust-card reveal">
+      <div class="trust-icon g">✓</div>
+      <div>
+        <h4>100% local &amp; frais</h4>
+        <p>Approvisionnement direct auprès des producteurs béninois. Zéro intermédiaire.</p>
+      </div>
+    </div>
+    <div class="trust-card reveal">
+      <div class="trust-icon o">M</div>
+      <div>
+        <h4>MTN · Moov · Celtiis</h4>
+        <p>Tous les opérateurs Mobile Money du Bénin sont acceptés nativement via Flash.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── PROMO ──────────────────────────────────────────────────────────── -->
+<div class="shell">
+  <div class="promo reveal">
+    <div class="promo-text">
+      <h2>-15% sur votre première commande</h2>
+      <p>Utilisez le code <strong style="color:var(--ye)">AKOSSIWA15</strong> · Valable jusqu'au 30 avril</p>
+    </div>
+    <button class="promo-btn" onclick="document.getElementById('produits').scrollIntoView({behavior:'smooth'})">
+      J'en profite →
+    </button>
+  </div>
+</div>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <div class="footer-ring">🛒</div>
+      <div>
+        <div class="footer-name">Chez Akossiwa</div>
+        <div class="footer-sub">Épicerie de quartier · Cotonou, Bénin</div>
+      </div>
+    </div>
+    <div class="footer-copy">
+      Paiements par <a class="footer-flash" href="https://bitcoinflash.xyz" target="_blank">Flash</a>
+      &nbsp;·&nbsp; © 2025
+    </div>
+    <ul class="footer-links">
+      <li><a href="#">CGV</a></li>
+      <li><a href="#">Confidentialité</a></li>
+      <li><a href="https://github.com/PlanBNetwork/flash-sdk" target="_blank">SDK</a></li>
+    </ul>
+  </div>
+</footer>
+
+<!-- ── PAYMENT MODAL ──────────────────────────────────────────────────── -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-x" id="modal-x">✕</button>
+
+    <div class="modal-prod" id="modal-prod">
+      <div id="modal-emoji" class="modal-prod-emoji" style="background:linear-gradient(135deg,#FFF3E8,#FED7AA);border-radius:12px;width:60px;height:60px;display:flex;align-items:center;justify-content:center;font-size:28px"></div>
+      <div>
+        <h3 id="modal-name">Huile de palme</h3>
+        <p id="modal-price">1 500 XOF</p>
+      </div>
+    </div>
+
+    <h2>Payer avec Flash</h2>
+    <p class="modal-sub">Entrez votre numéro Mobile Money et confirmez</p>
+
+    <div class="field">
+      <label>Opérateur</label>
+      <div class="ops">
+        <div class="op sel" data-op="mtn"     onclick="pickOp(this)"><span class="op-ico"></span><span class="op-lbl">MTN MoMo</span></div>
+        <div class="op"     data-op="moov"    onclick="pickOp(this)"><span class="op-ico"></span><span class="op-lbl">Moov</span></div>
+        <div class="op"     data-op="celtiis" onclick="pickOp(this)"><span class="op-ico"></span><span class="op-lbl">Celtiis</span></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="modal-phone">Numéro de téléphone</label>
+      <input type="tel" id="modal-phone" placeholder="229 XX XX XX XX" value="22997000000" maxlength="15" />
+    </div>
+
+    <div id="modal-pay-btn"></div>
+
+    <p class="modal-footer">
+      Sécurisé par <a href="https://bitcoinflash.xyz" target="_blank">Flash </a> · bitcoinflash.xyz
+    </p>
+  </div>
+</div>
+
+<!-- ── CART DRAWER ────────────────────────────────────────────────────── -->
+<div class="cart-overlay" id="cart-overlay"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-head">
+    <h2>Mon panier 🛒</h2>
+    <button class="cart-x" id="cart-x">✕</button>
+  </div>
+  <div class="cart-body" id="cart-body">
+    <div class="cart-empty">
+      <div class="ce-ico">🛒</div>
+      <p>Votre panier est vide.<br><span style="font-size:13px;color:var(--grey)">Ajoutez des produits pour commencer.</span></p>
+    </div>
+  </div>
+  <div class="cart-foot" id="cart-foot" style="display:none">
+    <div class="cart-total">
+      <span>Total commande</span>
+      <strong id="cart-total">0 XOF</strong>
+    </div>
+    <button class="btn-checkout" id="cart-checkout">Payer avec Flash </button>
+  </div>
+</div>
+
+<!-- ── TOAST ──────────────────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<!-- ─────────────────────────────────────────────────────────────────────
+  Configuration Flash SDK
+  Remplacez ces valeurs par vos credentials Flash
+  Obtenez votre token sur : dashboard.flash.xyz
+  ─────────────────────────────────────────────────────────────────────── -->
+<script>
+'use strict'
+
+/* ── 1. CATALOGUE ─────────────────────────────────────────────────────── */
+const PRODUCTS = [
+  {
+    id: 0, name: 'Huile de palme rouge', cat: 'Huiles & condiments',
+    desc: 'Extraite à froid par des coopératives du sud Bénin. Pure, non raffinée, riche en vitamines.',
+    price: 1500, unit: '1 litre', badge: 'Artisanal', badgeClass: 'badge-eco',
+    rating: 4.9, reviews: 128,
+    img: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600&h=440&fit=crop&q=80',
+    gradient: 'linear-gradient(135deg,#FFF3E8,#FED7AA)',
+  },
+  {
+    id: 1, name: 'Gari fin de manioc', cat: 'Céréales & farines',
+    desc: 'Manioc fermenté et séché à la main, sac de 5 kg. Idéal pour l\'eba, le gari photo et les bouillies.',
+    price: 2000, unit: '5 kg', badge: 'Populaire', badgeClass: 'badge-pop',
+    rating: 4.7, reviews: 89,
+    img: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600&h=440&fit=crop&q=80',
+    gradient: 'linear-gradient(135deg,#FEFCE8,#FDE68A)',
+  },
+  {
+    id: 2, name: 'Piment rouge fort', cat: 'Épices & piments',
+    desc: 'Piment de Cayenne frais récolté le matin même. Vendu au tas. Le feu dans vos sauces.',
+    price: 500, unit: 'tas', badge: 'Frais du jour', badgeClass: 'badge-fresh',
+    rating: 4.8, reviews: 214,
+    img: 'https://images.unsplash.com/photo-1583119022894-919a68a3d0e3?w=600&h=440&fit=crop&q=80',
+    gradient: 'linear-gradient(135deg,#FEF2F2,#FECACA)',
+  },
+  {
+    id: 3, name: 'Tomates fraîches locales', cat: 'Légumes du marché',
+    desc: 'Cultivées sans pesticides à Parakou. Fermes, charnues et sucrées. Parfaites pour toutes les sauces.',
+    price: 800, unit: '1 kg', badge: 'Bio', badgeClass: 'badge-eco',
+    rating: 4.6, reviews: 167,
+    img: 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=600&h=440&fit=crop&q=80',
+    gradient: 'linear-gradient(135deg,#FFF7ED,#FED7AA)',
+  },
+  {
+    id: 4, name: 'Savon Alata traditionnel', cat: 'Hygiène & beauté',
+    desc: 'Savon noir africain à base de potasse et d\'huile de palmiste. Taille 200g. Soin naturel ancestral.',
+    price: 300, unit: 'pièce', badge: 'Artisanal', badgeClass: 'badge-eco',
+    rating: 4.9, reviews: 302,
+    img: 'https://images.unsplash.com/photo-1607006344380-b6775a0824a7?w=600&h=440&fit=crop&q=80',
+    gradient: 'linear-gradient(135deg,#F0FDF4,#BBF7D0)',
+  },
+  {
+    id: 5, name: 'Haricots blancs niébé', cat: 'Légumineuses sèches',
+    desc: 'Niébé trié à la main, sac de 2 kg. Indispensable pour l\'akara, le haricot sauce tomate et bien plus.',
+    price: 1800, unit: '2 kg', badge: 'Populaire', badgeClass: 'badge-pop',
+    rating: 4.5, reviews: 76,
+    img: 'https://images.unsplash.com/photo-1515543237350-b3eea1ec8082?w=600&h=440&fit=crop&q=80',
+    gradient: 'linear-gradient(135deg,#FEFCE8,#FEF08A)',
+  },
+]
+
+/* ── 2. MARQUEE ───────────────────────────────────────────────────────── */
+const items = ['Paiements Flash instantanés', 'Produits béninois 100% locaux', 'Livraison 48h Cotonou', 'Frais du marché chaque matin', 'MTN · Moov · Celtiis acceptés', '+700 clients satisfaits']
+const marqueeEl = document.getElementById('marquee')
+// duplicate for seamless loop
+const full = [...items, ...items].map(t => `<span class="marquee-item">${t} <span class="sep">·</span></span>`).join('')
+marqueeEl.innerHTML = full + full
+
+/* ── 3. INIT SDK ──────────────────────────────────────────────────────── */
+
+/*
+  Configuration Flash SDK
+  Remplacez ces valeurs par vos credentials Flash
+  Obtenez votre token sur : dashboard.flash.xyz
+*/
+const FLASH_API_KEY = 'VOTRE_JWT_TOKEN_ICI'
+const FLASH_USER_ID = 'VOTRE_USER_ID_ICI'
+
+let _resolvedAddr = ''
+let sdk = null
+
+function initSDK(lightningAddress) {
+  try {
+    sdk = new FlashSDK.FlashSDK({
+      apiKey:           FLASH_API_KEY,
+      userId:           FLASH_USER_ID,
+      lightningAddress: lightningAddress || undefined,
+      mockMode:         false,
+      currency:         'XOF',
+    })
+  } catch (e) {
+    console.error('[Flash SDK] Erreur init :', e.message)
+  }
+}
+
+function initFlashCheckout(lightningAddress) {
+  if (typeof FlashCheckout === 'undefined') return
+  try {
+    FlashCheckout.init({
+      merchantId:       'demo_akossiwa',
+      apiKey:           FLASH_API_KEY,
+      userId:           FLASH_USER_ID,
+      lightningAddress: lightningAddress || undefined,
+      mockMode:         false,
+      currency:         'XOF',
+      onSuccess: (data) => {
+        console.log('[FlashCheckout] Paiement réussi :', data)
+        showToast(`Paiement réussi ! Ref: ${data.reference}`, 'success')
+      },
+      onError: (err) => {
+        console.error('[FlashCheckout] Erreur :', err)
+        showToast(`Erreur: ${err.message}`, 'error')
+      },
+    })
+  } catch (e) {
+    console.error('[FlashCheckout] Erreur init :', e.message)
+  }
+}
+
+// Init SDK puis résolution silencieuse de la Lightning Address via /auth/me
+initSDK()
+sdk && sdk.resolveLightningAddress()
+  .then(addr => {
+    _resolvedAddr = addr
+    initSDK(addr)
+    initFlashCheckout(addr)
+    console.log(`%c[Flash SDK] ⚡ ${addr}`, 'color:#16A34A;font-weight:bold')
+  })
+  .catch(err => {
+    console.warn('[Flash SDK] Impossible de résoudre la Lightning Address :', err.message)
+  })
+
+
+/* ── 4. RENDER PRODUCT CARDS ──────────────────────────────────────────── */
+function stars(n) {
+  return '★'.repeat(Math.floor(n)) + (n % 1 >= .5 ? '½' : '')
+}
+
+function buildCard(p) {
+  const card = document.createElement('div')
+  card.className = 'pcard reveal'
+  card.dataset.id = p.id
+
+  card.innerHTML = `
+    <div class="pcard-img">
+      <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.parentElement.style.background='${p.gradient}'">
+      <div class="pcard-badges">
+        <span class="badge ${p.badgeClass}">${p.badge}</span>
+        <button class="pcard-heart" title="Favoris" onclick="toggleHeart(this,event)">🤍</button>
+      </div>
+    </div>
+    <div class="pcard-body">
+      <div class="pcard-cat">${p.cat}</div>
+      <div class="pcard-name">${p.name}</div>
+      <div class="pcard-desc">${p.desc}</div>
+      <div class="pcard-rating">
+        <span class="stars">${stars(p.rating)}</span>
+        <span>${p.rating} (${p.reviews} avis)</span>
+      </div>
+      <div class="pcard-footer">
+        <div class="pcard-price">
+          <strong>${p.price.toLocaleString('fr-FR')} XOF</strong>
+          <small>/${p.unit}</small>
+        </div>
+        <button
+          class="flash-wrap"
+          data-flash-checkout="${p.price}"
+          data-flash-name="${p.name}"
+          data-flash-description="${p.desc}"
+          data-flash-operator="mtn"
+          data-flash-phone="22997000000"
+        >Payer avec Flash</button>
+      </div>
+    </div>
+  `
+  return card
+}
+
+const grid = document.getElementById('products-grid')
+PRODUCTS.forEach(p => grid.appendChild(buildCard(p)))
+
+/* ── 5. MOUNT FLASH PAYMENTBUTTON ─────────────────────────────────────── */
+
+
+
+/* ── 6. RIPPLE ───────────────────────────────────────────────────────── */
+function ripple(btn, e) {
+  const r = document.createElement('span')
+  r.className = 'ripple'
+  const rect = btn.getBoundingClientRect()
+  const sz = Math.max(rect.width, rect.height)
+  r.style.cssText = `width:${sz}px;height:${sz}px;left:${e.clientX - rect.left - sz/2}px;top:${e.clientY - rect.top - sz/2}px`
+  btn.appendChild(r)
+  r.addEventListener('animationend', () => r.remove())
+}
+
+/* ── 7. MODAL ────────────────────────────────────────────────────────── */
+let activeProduct = null
+let activeOperator = 'mtn'
+
+function openModal(productId) {
+  activeProduct = PRODUCTS[productId]
+  const modalEmoji = document.getElementById('modal-emoji')
+  modalEmoji.style.background = activeProduct.gradient
+  document.getElementById('modal-name').textContent  = activeProduct.name
+  document.getElementById('modal-price').textContent = `${activeProduct.price.toLocaleString('fr-FR')} XOF · ${activeProduct.unit}`
+  document.getElementById('overlay').classList.add('open')
+  document.body.style.overflow = 'hidden'
+  rebuildModalBtn()
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open')
+  document.body.style.overflow = ''
+  activeProduct = null
+}
+
+function pickOp(el) {
+  document.querySelectorAll('.op').forEach(o => o.classList.remove('sel'))
+  el.classList.add('sel')
+  activeOperator = el.dataset.op
+  if (activeProduct) rebuildModalBtn()
+}
+
+function rebuildModalBtn() {
+  if (!activeProduct) return
+  const phone = document.getElementById('modal-phone').value.trim() || '22997000000'
+  const container = document.getElementById('modal-pay-btn')
+  container.innerHTML = ''
+
+  if (!sdk || typeof FlashSDK.PaymentButton === 'undefined') {
+    container.innerHTML = `
+      <button class="fbtn" style="padding:15px;font-size:15px;border-radius:14px"
+        onclick="closeModal();showToast('SDK Flash non disponible — ouvrir avec un serveur local','error')">
+        Confirmer le paiement 
+      </button>`
+    return
+  }
+
+  try {
+    new FlashSDK.PaymentButton({
+      sdk,
+      container,
+      amount:           activeProduct.price,
+      phoneNumber:      phone,
+      operator:         activeOperator,
+      lightningAddress: _resolvedAddr || undefined,
+      label:            `Payer ${activeProduct.price.toLocaleString('fr-FR')} XOF ⚡`,
+      description:      `${activeProduct.name} — Chez Akossiwa`,
+      theme: { primaryColor: '#F97316', borderRadius: '14px' },
+      onSuccess: (tx) => {
+        closeModal()
+        const sats = tx.amount_satoshi ? ` (${parseInt(tx.amount_satoshi).toLocaleString('fr-FR')} sats)` : ''
+        showToast(`Commande confirmée !${sats} Ref: ${tx.reference || tx.id}`, 'success')
+        console.log('[Flash] Transaction réelle :', tx)
+      },
+      onError: (err) => showToast(`Erreur: ${err.message}`, 'error'),
+      onPending: () => showToast('En attente de confirmation Mobile Money...', 'info'),
+    })
+  } catch { }
+}
+
+document.getElementById('modal-phone').addEventListener('blur', () => activeProduct && rebuildModalBtn())
+document.getElementById('modal-phone').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g,'') })
+document.getElementById('modal-x').addEventListener('click', closeModal)
+document.getElementById('overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal() })
+document.addEventListener('keydown', e => e.key === 'Escape' && closeModal())
+
+/* ── 8. CART ──────────────────────────────────────────────────────────── */
+const cart = {}
+
+function addToCart(productId, silent = false) {
+  cart[productId] = (cart[productId] || 0) + 1
+  renderCart()
+  if (!silent) showToast(`${PRODUCTS[productId].name} ajouté au panier`, 'info')
+}
+
+function updateQty(id, delta) {
+  cart[id] = (cart[id] || 0) + delta
+  if (cart[id] <= 0) delete cart[id]
+  renderCart()
+}
+
+function renderCart() {
+  const entries = Object.entries(cart)
+  const count   = entries.reduce((s, [,q]) => s + q, 0)
+  const total   = entries.reduce((s, [id,q]) => s + PRODUCTS[id].price * q, 0)
+
+  const bubble = document.getElementById('cart-bubble')
+  bubble.textContent = count
+  count > 0 ? bubble.classList.add('show') : bubble.classList.remove('show')
+
+  const body = document.getElementById('cart-body')
+  const foot = document.getElementById('cart-foot')
+
+  if (!entries.length) {
+    body.innerHTML = `<div class="cart-empty"><div class="ce-ico">🛒</div><p>Votre panier est vide.<br><span style="font-size:13px;color:var(--grey)">Ajoutez des produits pour commencer.</span></p></div>`
+    foot.style.display = 'none'
+    return
+  }
+
+  body.innerHTML = entries.map(([id, qty]) => {
+    const p = PRODUCTS[id]
+    return `
+      <div class="cart-item">
+        <div class="cart-item-img" style="background:${p.gradient}"></div>
+        <div>
+          <div class="ci-name">${p.name}</div>
+          <div class="ci-price">${(p.price * qty).toLocaleString('fr-FR')} XOF</div>
+        </div>
+        <div class="ci-qty">
+          <button class="qbtn" onclick="updateQty(${id},-1)">−</button>
+          <span style="font-size:14px;font-weight:700;width:20px;text-align:center">${qty}</span>
+          <button class="qbtn" onclick="updateQty(${id},+1)">+</button>
+        </div>
+      </div>`
+  }).join('')
+
+  document.getElementById('cart-total').textContent = `${total.toLocaleString('fr-FR')} XOF`
+  foot.style.display = 'block'
+}
+
+document.getElementById('cart-btn').addEventListener('click', () => {
+  document.getElementById('cart-drawer').classList.add('open')
+  document.getElementById('cart-overlay').classList.add('open')
+  document.body.style.overflow = 'hidden'
+})
+
+function closeCart() {
+  document.getElementById('cart-drawer').classList.remove('open')
+  document.getElementById('cart-overlay').classList.remove('open')
+  document.body.style.overflow = ''
+}
+
+document.getElementById('cart-x').addEventListener('click', closeCart)
+document.getElementById('cart-overlay').addEventListener('click', closeCart)
+
+document.getElementById('cart-checkout').addEventListener('click', () => {
+  const entries = Object.entries(cart)
+  if (!entries.length) return
+  const total = entries.reduce((s, [id,q]) => s + PRODUCTS[id].price * q, 0)
+  PRODUCTS[-1] = { id:-1, name:'Panier Chez Akossiwa', price:total, unit:'commande', cat:'', desc:'', gradient:'linear-gradient(135deg,#FFF3E8,#FED7AA)' }
+  closeCart()
+  openModal(-1)
+})
+
+/* ── 9. HEART ──────────────────────────────────────────────────────────── */
+function toggleHeart(btn, e) {
+  e.stopPropagation()
+  const liked = btn.classList.toggle('liked')
+  btn.textContent = liked ? '❤️' : '🤍'
+  if (liked) {
+    btn.style.animation = 'none'
+    btn.offsetWidth // reflow
+    btn.style.animation = ''
+  }
+}
+
+/* ── 10. TOAST ─────────────────────────────────────────────────────────── */
+let toastTimer
+function showToast(msg, type = 'info') {
+  const el = document.getElementById('toast')
+  clearTimeout(toastTimer)
+  el.className = 'toast out'
+  el.offsetWidth
+  el.textContent = msg
+  el.className = `toast in ${type}`
+  toastTimer = setTimeout(() => { el.className = 'toast out' }, 3500)
+}
+
+/* ── 11. NAV SCROLL ───────────────────────────────────────────────────── */
+const navEl = document.getElementById('nav')
+window.addEventListener('scroll', () => {
+  navEl.classList.toggle('scrolled', window.scrollY > 40)
+}, { passive: true })
+
+/* ── 12. SCROLL REVEAL ────────────────────────────────────────────────── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      const delay = entry.target.dataset.delay || 0
+      setTimeout(() => entry.target.classList.add('in'), delay)
+      observer.unobserve(entry.target)
+    }
+  })
+}, { threshold: 0.1 })
+
+document.querySelectorAll('.reveal').forEach((el, i) => {
+  el.dataset.delay = (i % 3) * 80
+  observer.observe(el)
+})
+</script>
+</body>
+</html>
